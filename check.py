@@ -73,13 +73,22 @@ async def run_profile(pw, browser, name, url):
             blank += 1
     if blank > 4: warn(name, f"{blank}/30 sampled screens had no text")
 
-    # 6. the hold interaction
+    # 6. tapping through his reply: every line shows and nothing overflows
     cdp = await ctx.new_cdp_session(pg)
-    await cdp.send("Input.dispatchTouchEvent", {"type":"touchStart","touchPoints":[{"x":120,"y":int(vh*0.75)}]})
-    await pg.wait_for_timeout(1500)
+    total_lines = await pg.evaluate("document.querySelectorAll('.dots i').length")
+    probe = "() => { const m=document.getElementById('mirror'); const r=m.getBoundingClientRect(); return {text:m.textContent.trim(), off: r.bottom > innerHeight + 2 || r.top < -2}; }"
+    seen = []
+    for k in range(total_lines + 1):
+        st = await pg.evaluate(probe)
+        if st['text'] and st['text'] not in seen: seen.append(st['text'])
+        if st['off']: fail(name, f"reply line {k} runs off screen")
+        if len(st['text']) < 3: fail(name, f'reply line {k} is empty')
+        await cdp.send('Input.dispatchTouchEvent', {'type':'touchStart','touchPoints':[{'x':120,'y':int(vh*0.72)}]})
+        await cdp.send('Input.dispatchTouchEvent', {'type':'touchEnd','touchPoints':[]})
+        await pg.wait_for_timeout(700)
+    if len(seen) < total_lines: fail(name, f'only {len(seen)} of {total_lines} reply lines appeared')
     lit = await pg.evaluate("parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--light')||0)")
-    await cdp.send("Input.dispatchTouchEvent", {"type":"touchEnd","touchPoints":[]})
-    if lit < 0.9: fail(name, f"press-and-hold only reached light {lit}")
+    if lit < 0.85: fail(name, f'book never fully lit after the whole reply (light {lit})')
 
     # 7. frame rate on a slow phone
     await cdp.send("Emulation.setCPUThrottlingRate", {"rate": 4})

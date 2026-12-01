@@ -88,7 +88,7 @@ p:last-child{margin-bottom:0}
 .hint{font-family:var(--sans);font-weight:200;font-size:.58rem;letter-spacing:.38em;
   text-transform:uppercase;color:rgba(253,242,243,.34);margin-top:1.6rem;text-indent:.38em;
   transition:opacity .6s ease}
-body.lit .hint{opacity:0;max-height:0;margin-top:0;overflow:hidden}
+body.done .hint{opacity:0;max-height:0;margin-top:0;overflow:hidden}
 .hint{max-height:4rem;transition:opacity .5s ease,max-height .5s ease,margin-top .5s ease}
 .lit-only{opacity:0;transform:translateY(10px);
   transition:opacity .9s ease .25s,transform .9s ease .25s;
@@ -98,3 +98,16 @@ body.lit .lit-only{opacity:1;transform:none}
 .final{font-size:clamp(1.65rem,6.6vw,2.8rem);text-wrap:balance;max-width:14ch;margin-left:auto;margin-right:auto}
 .aura{transition:none}
 body.lit .aura{filter:brightness(calc(1 + var(--light,0) * .55))}
+
+/* the mirror: his reply to her book, one line per tap */
+.mirror{font-size:clamp(1.12rem,4.6vw,1.42rem)!important;line-height:1.62!important;
+  color:var(--ink)!important;min-height:7.2em;display:flex;align-items:center;justify-content:center;
+  transition:opacity .42s ease,transform .42s ease;margin:0!important}
+.mirror.out{opacity:0;transform:translateY(-10px)}
+.mirror.quote{font-style:italic;color:var(--gold)!important}
+.mirror.sign{font-style:italic;font-size:clamp(1.3rem,5.4vw,1.7rem)!important;color:var(--gold)!important}
+.dots{display:flex;gap:7px;justify-content:center;margin-top:1.4rem}
+.dots i{width:5px;height:5px;border-radius:50%;background:rgba(253,242,243,.18);
+  transition:background .4s ease,transform .4s ease}
+.dots i.on{background:var(--gold);transform:scale(1.25)}
+@media (min-width:900px) and (orientation:landscape){ .dots{justify-content:flex-start} .mirror{justify-content:flex-start;text-align:left} }

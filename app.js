@@ -206,6 +206,34 @@ function nameStrokes() {
   ];
 }
 
+/* ---- T + K: drawn apart, then they come together into one monogram.
+   When they meet, K's stem lands exactly on T's and the two become one. ---- */
+const MONO = { x: 310, top: 236, bot: 446, arm: 352 };
+function letterT() {
+  const { x, top, bot } = MONO;
+  return [
+    { kind: 'red', w: 4.2, d: `M ${P(x, top)} L ${P(x, bot)}` },
+    { kind: 'red', w: 4.2, d: `M ${P(x - 78, top)} L ${P(x + 78, top)}` }
+  ];
+}
+function letterK() {
+  const { x, top, bot, arm } = MONO;
+  return [
+    { kind: 'gold', w: 4.2, d: `M ${P(x, top + 34)} L ${P(x, bot)}` },
+    { kind: 'gold', w: 4.2, d: `M ${P(x, arm)} L ${P(x + 86, top + 22)}` },
+    { kind: 'gold', w: 4.2, d: `M ${P(x, arm)} L ${P(x + 92, bot)}` }
+  ];
+}
+function monoRing() {
+  const { x } = MONO, cy = 341, r = 168;
+  let d = `M ${P(x, cy - r)}`;
+  for (let i = 1; i <= 64; i++) {
+    const a = -Math.PI / 2 + (i / 64) * TAU;
+    d += ` L ${P(x + Math.cos(a) * r, cy + Math.sin(a) * r)}`;
+  }
+  return [{ kind: 'cream', w: 1.8, d, light: true }];
+}
+
 /* ---- the last scene: her book, lit by her own hand ----
    Kitso means knowledge. Tshedza means light. The book stays dim until
    she holds the screen: the light comes from her, and the pages answer. */
@@ -287,10 +315,10 @@ const PALETTE = {
   cream: { halo: '#e8c08a', core: '#fff6e4' }
 };
 
-function makeScene(specs) {
+function makeScene(specs, parent, noFit) {
   const g = document.createElementNS(NS, 'g');
-  g.setAttribute('opacity', '0');
-  svg.appendChild(g);
+  if (!parent) g.setAttribute('opacity', '0');
+  (parent || svg).appendChild(g);
   const gFill = document.createElementNS(NS, 'g');
   const gHalo = document.createElementNS(NS, 'g');
   const gMid  = document.createElementNS(NS, 'g');
@@ -336,8 +364,19 @@ function makeScene(specs) {
   const total = drawn.reduce((a, s) => a + Math.sqrt(s.len), 0);
   let acc = 0;
   drawn.forEach(s => { s.start = acc / total; acc += Math.sqrt(s.len); s.end = acc / total; s.span = (s.end - s.start) || 1e-4; });
-  sceneGroups.push(g);
+  if (!noFit) sceneGroups.push(g);
   return { g, strokes: drawn, lit, core: gCore, halo: gHalo };
+}
+
+function makeMonogram() {
+  const wrap = document.createElementNS(NS, 'g');
+  wrap.setAttribute('opacity', '0');
+  svg.appendChild(wrap);
+  const T = makeScene(letterT(), wrap, true);
+  const K = makeScene(letterK(), wrap, true);
+  const R = makeScene(monoRing(), wrap, true);
+  return { g: wrap, strokes: T.strokes.concat(K.strokes), lit: R.lit,
+           core: R.core, halo: R.halo, T: T.g, K: K.g, ring: R, mono: true };
 }
 
 const SCENES = [
@@ -346,6 +385,7 @@ const SCENES = [
   { art: makeScene(infinityStrokes()) },
   { art: makeScene(starStrokes()) },
   { art: makeScene(nameStrokes()) },
+  { art: makeMonogram() },
   { art: makeScene(bookStrokes()) }
 ];
 const N = SCENES.length;
@@ -445,7 +485,39 @@ addEventListener('scroll', readScroll, { passive: true });
 /* ============================== loop =============================== */
 let shown = -1, last = performance.now(), smooth = 0, lastVar = -1, play = 0, textIn = 0;
 let light = 0, holding = false, holdX = 0, holdY = 0, everLit = false, lastHeal = 0;
-const LIGHT_SCENE = 5;
+const LIGHT_SCENE = 6;
+
+/* His reply to her book, in his words — from The Parts You Left Out.
+   One tap turns one line, and the book brightens as she reads. */
+const MIRROR = [
+  { t: 'You wrote a full account of the weather and left out the mountain.' },
+  { t: 'Who had twenty-one certifications before she turned twenty-one, and mentioned it to me like it was small.' },
+  { t: 'Who fought her way through university and earned a sponsorship, because she decided nobody was coming to save her.' },
+  { t: 'Who claps loudest for the people who go quiet when she wins.' },
+  { t: 'Who sends me scripture at seven in the morning, like she is covering me before the day can get to me.' },
+  { t: 'Who says God is good on the days it costs her something to say it.' },
+  { t: 'Who is learning to love her own smile \u2014 a smile I have loved for far longer than she has.' },
+  { t: 'And who is still, after every single thing on your list, the softest person I have ever met.' },
+  { t: 'You keep calling it healing. From out here it looks like strength that hasn\u2019t taken credit yet.', cls: 'quote' },
+  { t: 'Yours, Your Husband', cls: 'sign' }
+];
+let mirrorAt = 0;
+const mirrorEl = document.getElementById('mirror');
+const dotsEl = document.getElementById('dots');
+if (dotsEl) MIRROR.forEach((_, i) => { const d = document.createElement('i'); if (!i) d.className = 'on'; dotsEl.appendChild(d); });
+
+function turnLine() {
+  if (mirrorAt >= MIRROR.length - 1) return;
+  mirrorAt++;
+  const m = MIRROR[mirrorAt];
+  mirrorEl.classList.add('out');
+  setTimeout(() => {
+    mirrorEl.textContent = m.t;
+    mirrorEl.className = 'mirror ' + (m.cls || '');
+  }, 420);
+  [...dotsEl.children].forEach((d, i) => d.classList.toggle('on', i <= mirrorAt));
+  if (mirrorAt >= MIRROR.length - 1) document.body.classList.add('done');
+}
 const DRAW_SECONDS = 2.6;   /* how long a scene takes to draw itself in */
 const root = document.documentElement;
 
@@ -535,6 +607,25 @@ function frame(now) {
     }
   }
 
+  /* the two letters travel in and lock together */
+  if (scene.mono) {
+    const m = clamp((t - .46) / .54, 0, 1);
+    const e = inOut(m), away = (1 - e) * 185;
+    scene.T.setAttribute('transform', `translate(${(-away).toFixed(1)} 0) rotate(${(-(1 - e) * 7).toFixed(2)} 310 341)`);
+    scene.K.setAttribute('transform', `translate(${away.toFixed(1)} 0) rotate(${((1 - e) * 7).toFixed(2)} 310 341)`);
+    const ringT = clamp((m - .72) / .28, 0, 1);
+    if (scene.ring) scene.ring.lit.forEach(s => {
+      const off = (s.len * (1 - ringT)).toFixed(1);
+      for (let k = 0; k < s.layers.length; k++) s.layers[k].setAttribute('stroke-dashoffset', off);
+    });
+    if (m > .93 && !scene._clap && !REDUCED) {
+      scene._clap = true;
+      const [cx2, cy2] = toScreen(310, 341, scene.g);
+      for (let i = 0; i < 70; i++) spark(cx2, cy2, 160, 180, rr(8, 24), rr(.8, 1.9));
+    }
+    if (m < .4) scene._clap = false;
+  }
+
   if (drawing && !REDUCED) {
     const [px, py] = toScreen(tipX, tipY, scene.g);
     const n = unwinding ? 4 : 3;
@@ -544,9 +635,8 @@ function frame(now) {
 
   /* her hand is the light: hold and the pages brighten and throw rays */
   if (idx === LIGHT_SCENE) {
-    if (holding) light = Math.min(1, light + dt / 1.15);
-    else light = Math.max(everLit ? .62 : 0, light - dt / 2.2);
-    if (light >= .999) everLit = true;
+    const want = .18 + .82 * (mirrorAt / (MIRROR.length - 1));
+    light += (want - light) * Math.min(1, dt * 2.2);
 
     const L = ease(light);
     scene.core.setAttribute('opacity', (.26 + L * .74).toFixed(3));
@@ -556,8 +646,6 @@ function frame(now) {
       for (let k = 0; k < s.layers.length; k++) s.layers[k].setAttribute('stroke-dashoffset', off);
     });
     root.style.setProperty('--light', L.toFixed(2));
-    document.body.classList.toggle('lit', L > .55);
-    if (holding && !REDUCED) for (let i = 0; i < 3; i++) spark(holdX, holdY, 30, 46, rr(8, 20), rr(.5, 1.2));
   } else if (light !== 0) {
     light = everLit ? .62 : 0;
   }
@@ -594,6 +682,10 @@ function frame(now) {
 
 addEventListener('pointerdown', e => {
   holding = true; holdX = e.clientX; holdY = e.clientY;
+  if (shown === LIGHT_SCENE) {
+    turnLine();
+    for (let i = 0; i < 26; i++) spark(e.clientX, e.clientY, 90, 110, rr(7, 18), rr(.6, 1.3));
+  }
   if (shown !== LIGHT_SCENE) {
     for (let i = 0; i < 40; i++) spark(e.clientX, e.clientY, 150, 160, rr(8, 22), rr(.7, 1.6));
     for (let i = 0; i < 4; i++) heart(e.clientX + rr(-30, 30), e.clientY);
