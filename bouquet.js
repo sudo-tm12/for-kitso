@@ -355,7 +355,7 @@ function frame(now) {
 /* panel reveals */
 const io = new IntersectionObserver(es => es.forEach(e => {
   e.target.classList.toggle('on', e.isIntersecting);
-  if (e.target.classList.contains('letter-panel')) document.body.classList.toggle('veil', e.isIntersecting);
+  if (e.target.classList.contains('closing')) document.body.classList.toggle('veil', e.isIntersecting);
 }), { threshold: 0.32 });
 document.querySelectorAll('.panel').forEach(p => io.observe(p));
 
