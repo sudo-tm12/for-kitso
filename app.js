@@ -288,6 +288,7 @@ const SCENES = [
 ];
 const N = SCENES.length;
 const beats = [...document.querySelectorAll('.beat')];
+let LANDSCAPE = matchMedia('(min-width:900px) and (orientation:landscape)').matches;
 
 /* ============================= sparks ============================== */
 const cv = document.getElementById('sparks');
@@ -331,20 +332,23 @@ function heart(x, y) {
 }
 
 /* ========================== scroll + sizing ======================== */
-const track = document.getElementById('track');
 const bar = document.querySelector('.progress i');
-const SCENE_VH = 2.1;                 /* how much scrolling each scene gets */
-let vh = 0, trackH = 1, rect = null, rectDirty = true;
+const SCENE_VH = 1.6;                 /* how much scrolling each scene gets */
+let vh = 0, scenePx = 1, totalPx = 1, rect = null, rectDirty = true;
 
 function measure() {
   vh = window.innerHeight;            /* taken once per real resize, not per scroll */
+  scenePx = Math.round(vh * SCENE_VH);
   document.documentElement.style.setProperty('--vh', vh + 'px');
-  track.style.height = Math.round(vh * SCENE_VH * N) + 'px';
-  trackH = Math.max(1, track.offsetHeight - vh);
+  document.documentElement.style.setProperty('--scene', scenePx + 'px');
+  totalPx = Math.max(1, scenePx * N - vh);
+  const tr = document.getElementById('track');
+  if (tr) tr.style.height = (scenePx * N) + 'px';
   const dpr = Math.min(devicePixelRatio || 1, LOW ? 1.5 : 2);
   CW = innerWidth; CH = vh;
   cv.width = Math.round(CW * dpr); cv.height = Math.round(CH * dpr);
   ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+  LANDSCAPE = matchMedia('(min-width:900px) and (orientation:landscape)').matches;
   rectDirty = true;
 }
 
@@ -359,7 +363,7 @@ addEventListener('resize', maybeMeasure);
 addEventListener('orientationchange', () => setTimeout(measure, 250));
 
 let target = 0;
-function readScroll() { target = clamp(scrollY / trackH, 0, 1); rectDirty = true; }
+function readScroll() { target = clamp(scrollY / totalPx, 0, 1); rectDirty = true; }
 addEventListener('scroll', readScroll, { passive: true });
 
 /* ============================== loop =============================== */
@@ -379,11 +383,11 @@ function toScreen(x, y) {
 function frame(now) {
   requestAnimationFrame(frame);
   const dt = Math.min((now - last) / 1000, .05); last = now;
-  smooth += (target - smooth) * Math.min(1, dt * 5);
+  smooth += (target - smooth) * Math.min(1, dt * 18);
 
-  const pos = smooth * N;
-  const idx = clamp(Math.floor(pos), 0, N - 1);
-  const localRaw = clamp(pos - idx, 0, 1);
+  const sy = scrollY;
+  const idx = clamp(Math.floor(sy / scenePx), 0, N - 1);
+  const localRaw = clamp((sy - idx * scenePx) / scenePx, 0, 1);
 
   /* draw 0-.42 · hold · unwind .82-1 (the last scene never unwinds) */
   const isLast = idx === N - 1;
@@ -392,16 +396,19 @@ function frame(now) {
   else if (localRaw < .82 || isLast) t = 1;
   else { t = 1 - ease((localRaw - .82) / .18); unwinding = true; }
 
-  /* the first beat is readable the instant the page opens — no entry gate */
-  const inFrom = idx === 0 ? -1 : .03;
-  const want = localRaw > inFrom && localRaw < .94;
   if (shown !== idx) {
     SCENES.forEach((s, i) => s.art.g.setAttribute('opacity', i === idx ? 1 : 0));
-    beats.forEach((b, i) => b.classList.toggle('on', i === idx && want));
+    beats.forEach((b, i) => { if (i !== idx) { b.style.opacity = '0'; b.style.visibility = 'hidden'; } });
+    beats[idx].style.visibility = 'visible';
     shown = idx;
-  } else if (beats[idx].classList.contains('on') !== want) {
-    beats[idx].classList.toggle('on', want);
   }
+  /* fade tied to scroll, not to a timer: 8% in, 10% out */
+  const tIn = clamp(idx === 0 ? 1 : localRaw / .08, 0, 1);
+  const tOut = 1 - clamp((localRaw - .90) / .10, 0, 1);
+  const op = Math.min(tIn, tOut);
+  const slide = (1 - tIn) * 16 - (1 - tOut) * 16;
+  beats[idx].style.opacity = op.toFixed(3);
+  beats[idx].style.transform = (LANDSCAPE ? 'translateY(-50%) ' : '') + `translate3d(0,${slide.toFixed(1)}px,0)`;
 
   const scene = SCENES[idx].art;
   let tipX = 0, tipY = 0, drawing = false;
