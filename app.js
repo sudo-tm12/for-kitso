@@ -333,7 +333,7 @@ function heart(x, y) {
 
 /* ========================== scroll + sizing ======================== */
 const bar = document.querySelector('.progress i');
-const SCENE_VH = 1.6;                 /* how much scrolling each scene gets */
+const SCENE_VH = 1.0;                 /* one screen per scene: the scene plays itself, scroll only moves on */
 let vh = 0, scenePx = 1, totalPx = 1, rect = null, rectDirty = true;
 
 function measure() {
