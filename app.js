@@ -362,15 +362,13 @@ function maybeMeasure() {
 addEventListener('resize', maybeMeasure);
 addEventListener('orientationchange', () => setTimeout(measure, 250));
 
-let target = 0, touched = false;
-function readScroll() {
-  if (scrollY > 2) touched = true;    /* once she scrolls, her finger is in charge */
-  target = clamp(scrollY / totalPx, 0, 1); rectDirty = true;
-}
+let target = 0;
+function readScroll() { target = clamp(scrollY / totalPx, 0, 1); rectDirty = true; }
 addEventListener('scroll', readScroll, { passive: true });
 
 /* ============================== loop =============================== */
-let shown = -1, last = performance.now(), smooth = 0, lastVar = -1, intro = 0;
+let shown = -1, last = performance.now(), smooth = 0, lastVar = -1, play = 0, textIn = 0;
+const DRAW_SECONDS = 2.6;   /* how long a scene takes to draw itself in */
 const root = document.documentElement;
 
 function artRect() {
@@ -392,26 +390,35 @@ function frame(now) {
   const idx = clamp(Math.floor(sy / scenePx), 0, N - 1);
   const localRaw = clamp((sy - idx * scenePx) / scenePx, 0, 1);
 
-  /* draw 0-.42 · hold · unwind .82-1 (the last scene never unwinds) */
+  /* Scroll picks the scene; the scene plays itself. Scrubbing the draw off
+     scroll position meant she could land on a half-drawn heart and have it
+     sit there until she scrolled again. */
   const isLast = idx === N - 1;
-  let t, unwinding = false;
-  if (localRaw < .42) t = ease(localRaw / .42);
-  else if (localRaw < .82 || isLast) t = 1;
-  else { t = 1 - ease((localRaw - .82) / .18); unwinding = true; }
-
-  /* the bouquet draws itself in when the page opens — she shouldn't land on an
-     empty screen and have to scroll to find out anything is there */
-  if (intro < 1 && !REDUCED) intro = Math.min(1, intro + dt / 3.6);
-  if (idx === 0 && !touched) t = Math.max(t, REDUCED ? 1 : ease(intro));
 
   if (shown !== idx) {
     SCENES.forEach((s, i) => s.art.g.setAttribute('opacity', i === idx ? 1 : 0));
     beats.forEach((b, i) => { if (i !== idx) { b.style.opacity = '0'; b.style.visibility = 'hidden'; } });
     beats[idx].style.visibility = 'visible';
+    const sc = SCENES[idx].art;
+    if (sc.strokes) sc.strokes.forEach(s => { s.last = -1; s.fillFull = false; });
+    play = 0;                                   /* the new scene draws from nothing */
+    textIn = 0;
     shown = idx;
   }
-  /* fade tied to scroll, not to a timer: 8% in, 10% out */
-  const tIn = clamp(idx === 0 ? 1 : localRaw / .08, 0, 1);
+
+  if (play < 1) play = Math.min(1, play + dt / DRAW_SECONDS);
+  let t = REDUCED ? 1 : ease(play);
+  let unwinding = false;
+
+  /* leaving a scene unwinds it, and that part stays tied to her finger */
+  if (!isLast && localRaw > .84) {
+    const out = 1 - ease((localRaw - .84) / .16);
+    if (out < t) { t = out; unwinding = true; }
+  }
+  /* the words arrive on their own when she reaches a scene, and leave with
+     her finger when she scrolls on */
+  if (textIn < 1) textIn = Math.min(1, textIn + dt / .45);
+  const tIn = REDUCED ? 1 : ease(textIn);
   const tOut = 1 - clamp((localRaw - .90) / .10, 0, 1);
   const op = Math.min(tIn, tOut);
   const slide = (1 - tIn) * 16 - (1 - tOut) * 16;
