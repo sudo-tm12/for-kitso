@@ -224,6 +224,24 @@ defs.innerHTML = `
   </radialGradient>`;
 svg.appendChild(defs);
 
+/* scale a scene so its drawing fills the frame — a heart and a bouquet
+   shouldn't sit at wildly different sizes inside the same box */
+const FRAME_PAD = 42;
+const sceneGroups = [];
+function fitToFrame(g, bottomAlign) {
+  const bb = g.getBBox();
+  if (!bb.width || !bb.height) return;
+  const k = Math.min((VB.w - FRAME_PAD * 2) / bb.width, (VB.h - FRAME_PAD * 2) / bb.height);
+  const tx = VB.w / 2 - (bb.x + bb.width / 2) * k;
+  /* in portrait the words sit directly underneath, so every drawing hangs from
+     the same baseline — otherwise a wide shape leaves a hole under it */
+  const ty = bottomAlign
+    ? (VB.h - FRAME_PAD) - (bb.y + bb.height) * k
+    : VB.h / 2 - (bb.y + bb.height / 2) * k;
+  g.setAttribute('transform', `translate(${tx.toFixed(1)} ${ty.toFixed(1)}) scale(${k.toFixed(4)})`);
+}
+function fitAll() { sceneGroups.forEach(g => fitToFrame(g, !LANDSCAPE)); }
+
 const PALETTE = {
   red:   { halo: '#ff0f3d', core: '#ff8098' },
   green: { halo: '#10a344', core: '#8dffae' },
@@ -275,6 +293,7 @@ function makeScene(specs) {
   const total = strokes.reduce((a, s) => a + Math.sqrt(s.len), 0);
   let acc = 0;
   strokes.forEach(s => { s.start = acc / total; acc += Math.sqrt(s.len); s.end = acc / total; s.span = (s.end - s.start) || 1e-4; });
+  sceneGroups.push(g);
   return { g, strokes };
 }
 
@@ -349,6 +368,7 @@ function measure() {
   cv.width = Math.round(CW * dpr); cv.height = Math.round(CH * dpr);
   ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
   LANDSCAPE = matchMedia('(min-width:900px) and (orientation:landscape)').matches;
+  fitAll();
   rectDirty = true;
 }
 
@@ -375,10 +395,11 @@ function artRect() {
   if (rectDirty || !rect) { rect = svg.getBoundingClientRect(); rectDirty = false; }
   return rect;
 }
-function toScreen(x, y) {
-  const r = artRect();
-  const sc = Math.min(r.width / VB.w, r.height / VB.h);
-  return [r.left + r.width / 2 + (x - VB.w / 2) * sc, r.top + r.height / 2 + (y - VB.h / 2) * sc];
+const _pt = svg.createSVGPoint();
+function toScreen(x, y, g) {
+  _pt.x = x; _pt.y = y;
+  const p = _pt.matrixTransform(g.getScreenCTM());
+  return [p.x, p.y];
 }
 
 function frame(now) {
@@ -452,7 +473,7 @@ function frame(now) {
   }
 
   if (drawing && !REDUCED) {
-    const [px, py] = toScreen(tipX, tipY);
+    const [px, py] = toScreen(tipX, tipY, scene.g);
     const n = unwinding ? 4 : 3;
     for (let i = 0; i < n; i++) spark(px, py, 26, 34, rr(6, 16), rr(.6, 1.3));
     if (rnd() < .09) spark(px, py, 60, 70, 22, 1.7);
