@@ -206,6 +206,44 @@ function nameStrokes() {
   ];
 }
 
+/* ---- the last scene: her book, lit by her own hand ----
+   Kitso means knowledge. Tshedza means light. The book stays dim until
+   she holds the screen: the light comes from her, and the pages answer. */
+function bookStrokes() {
+  const SP = 310, TOP = 352, BOT = 470, EDGE = 196;
+  const page = s => {
+    const x = SP + EDGE * s;
+    return `M ${P(SP, TOP)} C ${P(SP + 70 * s, TOP - 20)} ${P(x - 60 * s, TOP - 48)} ${P(x, TOP - 54)}` +
+           ` L ${P(x, BOT - 42)} C ${P(x - 60 * s, BOT - 34)} ${P(SP + 70 * s, BOT - 12)} ${P(SP, BOT)} Z`;
+  };
+  const lines = s => {
+    let d = '';
+    for (let i = 0; i < 4; i++) {
+      const y = TOP - 10 + i * 24;
+      const x0 = SP + 26 * s, x1 = SP + (170 - i * 9) * s;
+      d += ` M ${P(x0, y)} Q ${P((x0 + x1) / 2, y - 7)} ${P(x1, y - 2 + i * 2)}`;
+    }
+    return d.trim();
+  };
+  const out = [
+    { kind: 'gold', w: 3.0, d: page(-1) },
+    { kind: 'gold', w: 3.0, d: page(1) },
+    { kind: 'gold', w: 2.4, d: `M ${P(SP, TOP)} L ${P(SP, BOT)}` },
+    { kind: 'cream', w: 1.5, d: lines(-1), faint: true },
+    { kind: 'cream', w: 1.5, d: lines(1), faint: true }
+  ];
+  /* the light she brings — these only appear while she holds */
+  let rays = '';
+  for (let i = 0; i < 11; i++) {
+    const a = -Math.PI / 2 + (i - 5) * 0.20;
+    const r0 = 96, r1 = r0 + (i % 2 ? 150 : 96) + (5 - Math.abs(i - 5)) * 26;
+    rays += ` M ${P(SP + Math.cos(a) * r0, TOP - 24 + Math.sin(a) * r0 * .5)}` +
+            ` L ${P(SP + Math.cos(a) * r1, TOP - 24 + Math.sin(a) * r1 * .62)}`;
+  }
+  out.push({ kind: 'cream', w: 2.0, d: rays.trim(), light: true });
+  return out;
+}
+
 /* ============================== build ============================== */
 const svg = document.getElementById('art');
 svg.setAttribute('viewBox', `0 0 ${VB.w} ${VB.h}`);
@@ -245,7 +283,8 @@ function fitAll() { sceneGroups.forEach(g => fitToFrame(g, !LANDSCAPE)); }
 const PALETTE = {
   red:   { halo: '#ff0f3d', core: '#ff8098' },
   green: { halo: '#10a344', core: '#8dffae' },
-  gold:  { halo: '#c98a2e', core: '#ffe2ae' }
+  gold:  { halo: '#c98a2e', core: '#ffe2ae' },
+  cream: { halo: '#e8c08a', core: '#fff6e4' }
 };
 
 function makeScene(specs) {
@@ -287,14 +326,16 @@ function makeScene(specs) {
     const len = core.getTotalLength();
     const layers = mid ? [halo, mid, core] : [halo, core];
     layers.forEach(el => { el.setAttribute('stroke-dasharray', len); el.setAttribute('stroke-dashoffset', len); });
-    strokes.push({ layers, core, len, fillEl, last: -1, fillFull: false });
+    strokes.push({ layers, core, len, fillEl, last: -1, fillFull: false, lightOnly: !!spec.light });
   });
 
-  const total = strokes.reduce((a, s) => a + Math.sqrt(s.len), 0);
+  const drawn = strokes.filter(s => !s.lightOnly);
+  const lit = strokes.filter(s => s.lightOnly);
+  const total = drawn.reduce((a, s) => a + Math.sqrt(s.len), 0);
   let acc = 0;
-  strokes.forEach(s => { s.start = acc / total; acc += Math.sqrt(s.len); s.end = acc / total; s.span = (s.end - s.start) || 1e-4; });
+  drawn.forEach(s => { s.start = acc / total; acc += Math.sqrt(s.len); s.end = acc / total; s.span = (s.end - s.start) || 1e-4; });
   sceneGroups.push(g);
-  return { g, strokes };
+  return { g, strokes: drawn, lit, core: gCore, halo: gHalo };
 }
 
 const SCENES = [
@@ -303,7 +344,7 @@ const SCENES = [
   { art: makeScene(infinityStrokes()) },
   { art: makeScene(starStrokes()) },
   { art: makeScene(nameStrokes()) },
-  { art: makeScene(bouquetStrokes()) }
+  { art: makeScene(bookStrokes()) }
 ];
 const N = SCENES.length;
 const beats = [...document.querySelectorAll('.beat')];
@@ -388,6 +429,8 @@ addEventListener('scroll', readScroll, { passive: true });
 
 /* ============================== loop =============================== */
 let shown = -1, last = performance.now(), smooth = 0, lastVar = -1, play = 0, textIn = 0;
+let light = 0, holding = false, holdX = 0, holdY = 0, everLit = false;
+const LIGHT_SCENE = 5;
 const DRAW_SECONDS = 2.6;   /* how long a scene takes to draw itself in */
 const root = document.documentElement;
 
@@ -479,6 +522,26 @@ function frame(now) {
     if (rnd() < .09) spark(px, py, 60, 70, 22, 1.7);
   }
 
+  /* her hand is the light: hold and the pages brighten and throw rays */
+  if (idx === LIGHT_SCENE) {
+    if (holding) light = Math.min(1, light + dt / 1.15);
+    else light = Math.max(everLit ? .62 : 0, light - dt / 2.2);
+    if (light >= .999) everLit = true;
+
+    const L = ease(light);
+    scene.core.setAttribute('opacity', (.26 + L * .74).toFixed(3));
+    scene.halo.setAttribute('opacity', (.12 + L * .88).toFixed(3));
+    if (scene.lit) scene.lit.forEach(s => {
+      const off = (s.len * (1 - L)).toFixed(1);
+      for (let k = 0; k < s.layers.length; k++) s.layers[k].setAttribute('stroke-dashoffset', off);
+    });
+    root.style.setProperty('--light', L.toFixed(2));
+    document.body.classList.toggle('lit', L > .55);
+    if (holding && !REDUCED) for (let i = 0; i < 3; i++) spark(holdX, holdY, 30, 46, rr(8, 20), rr(.5, 1.2));
+  } else if (light !== 0) {
+    light = everLit ? .62 : 0;
+  }
+
   if (t > .9 && !REDUCED && rnd() < .03) heart(rr(0, CW), CH + 20);
 
   if (lastVar < 0 || Math.abs(t - lastVar) > .03) { root.style.setProperty('--draw', t.toFixed(2)); lastVar = t; }
@@ -510,9 +573,15 @@ function frame(now) {
 }
 
 addEventListener('pointerdown', e => {
-  for (let i = 0; i < 40; i++) spark(e.clientX, e.clientY, 150, 160, rr(8, 22), rr(.7, 1.6));
-  for (let i = 0; i < 4; i++) heart(e.clientX + rr(-30, 30), e.clientY);
+  holding = true; holdX = e.clientX; holdY = e.clientY;
+  if (shown !== LIGHT_SCENE) {
+    for (let i = 0; i < 40; i++) spark(e.clientX, e.clientY, 150, 160, rr(8, 22), rr(.7, 1.6));
+    for (let i = 0; i < 4; i++) heart(e.clientX + rr(-30, 30), e.clientY);
+  }
 }, { passive: true });
+addEventListener('pointermove', e => { if (holding) { holdX = e.clientX; holdY = e.clientY; } }, { passive: true });
+['pointerup', 'pointercancel', 'pointerleave'].forEach(ev =>
+  addEventListener(ev, () => { holding = false; }, { passive: true }));
 
 lastW = innerWidth; lastH = innerHeight;
 measure();
