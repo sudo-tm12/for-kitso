@@ -320,11 +320,13 @@ function makeScene(specs) {
       parent.appendChild(el);
       return el;
     };
+    if (spec.light) { /* these only exist once she brings the light */ }
     const halo = mk(gHalo, spec.w * 4.2, pal.halo, .22);
     const mid  = LOW ? null : mk(gMid, spec.w * 2.2, pal.halo, .4);
     const core = mk(gCore, spec.w, pal.core, spec.faint ? .5 : 1);
     const len = core.getTotalLength();
     const layers = mid ? [halo, mid, core] : [halo, core];
+    if (spec.light) layers.forEach(el => { el.dataset.light = '1'; });
     layers.forEach(el => { el.setAttribute('stroke-dasharray', len); el.setAttribute('stroke-dashoffset', len); });
     strokes.push({ layers, core, len, fillEl, last: -1, fillFull: false, lightOnly: !!spec.light });
   });
