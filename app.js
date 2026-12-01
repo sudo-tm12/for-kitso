@@ -407,9 +407,12 @@ function measure() {
   scenePx = Math.round(vh * SCENE_VH);
   document.documentElement.style.setProperty('--vh', vh + 'px');
   document.documentElement.style.setProperty('--scene', scenePx + 'px');
-  totalPx = Math.max(1, scenePx * N - vh);
+  /* the track needs one screen MORE than the scenes, because the scrollable
+     distance is height minus a viewport — without it the final scene only
+     exists at the very last pixel and is effectively unreachable */
+  totalPx = Math.max(1, scenePx * N);
   const tr = document.getElementById('track');
-  if (tr) tr.style.height = (scenePx * N) + 'px';
+  if (tr) tr.style.height = (scenePx * N + vh) + 'px';
   const dpr = Math.min(devicePixelRatio || 1, LOW ? 1.5 : 2);
   CW = innerWidth; CH = vh;
   cv.width = Math.round(CW * dpr); cv.height = Math.round(CH * dpr);
