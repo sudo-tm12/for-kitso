@@ -8,64 +8,66 @@
 <meta name="theme-color" content="#0a0206">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,300;0,400;0,500;1,300;1,400&family=Jost:wght@200;300&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,300;0,400;1,300;1,400&family=Great+Vibes&family=Jost:wght@200;300&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="styles.css">
 </head>
 <body>
 
 <div class="aura" aria-hidden="true"></div>
+
 <div class="stage" aria-hidden="true">
-  <svg id="bouquet" xmlns="http://www.w3.org/2000/svg"></svg>
+  <svg id="art" xmlns="http://www.w3.org/2000/svg"></svg>
 </div>
 <canvas id="sparks" aria-hidden="true"></canvas>
 <div class="grain" aria-hidden="true"></div>
 
-<main id="scroll">
-
-  <section class="panel hero"><div class="inner">
+<!-- copy sits in a fixed overlay and cross-fades; nothing here is sticky -->
+<div class="copy">
+  <div class="beat" data-beat="0">
     <p class="eyebrow">for my Rib</p>
     <h1>Flowers that<br><em>never</em> die.</h1>
-    <p class="cue">scroll &mdash; they open as you go</p>
-  </div></section>
+    <p class="cue">scroll</p>
+  </div>
 
-  <section class="panel"><div class="inner">
+  <div class="beat" data-beat="1">
     <h2>You chose me <em>out loud</em></h2>
     <span class="rule"></span>
-    <p>Not quietly. Not when it was easy. In front of people, in the moments where choosing me cost you something.</p>
+    <p>Not quietly. Not when it was easy. In the moments where choosing me cost you something.</p>
     <p class="accent">I have never once had to wonder where I stand with you.</p>
-    <p>Do you know how rare that is?</p>
-  </div></section>
+  </div>
 
-  <section class="panel"><div class="inner">
+  <div class="beat" data-beat="2">
     <h2>I have watched you <em>become</em></h2>
     <span class="rule"></span>
-    <p>Not in the big moments everyone sees. In the hundred quiet ones nobody claps for &mdash; the days you were tired and showed up anyway, the things you fixed without telling anyone, the fear you walked straight through.</p>
+    <p>Not in the moments everyone sees. In the hundred quiet ones nobody claps for.</p>
     <p class="accent">You are braver than the version of yourself you describe to me.</p>
-    <p>And you are still soft with people. After everything. That is not weakness, Kitso. That is the strongest thing about you.</p>
-  </div></section>
+    <p>And still soft with people, after everything. That is the strongest thing about you.</p>
+  </div>
 
-  <section class="panel"><div class="inner">
+  <div class="beat" data-beat="3">
     <h2>And the man who <em>raised you</em></h2>
     <span class="rule"></span>
     <p>He is in all of it. In how you keep your word. In how you carry yourself when nobody is watching.</p>
     <p class="accent tate">His hand is still on your life, and he will always have my respect.</p>
-  </div></section>
+  </div>
 
-  <section class="panel"><div class="inner">
+  <div class="beat" data-beat="4">
     <h2>What you are <em>to me</em></h2>
     <span class="rule"></span>
-    <p>You are the person I want to tell things to first. The one whose day I check before I check my own.</p>
-    <p>You don't have to earn this. You don't have to be impressive, or useful, or okay. You can be tired. You can be in pieces.</p>
+    <p>The person I want to tell things to first. The one whose day I check before my own.</p>
+    <p>You don't have to be impressive, or useful, or okay. You can be tired. You can be in pieces.</p>
     <p class="accent">I am not going anywhere.</p>
-  </div></section>
+  </div>
 
-  <section class="panel closing"><div class="inner">
+  <div class="beat" data-beat="5">
     <h2 class="final">I love you, Kitso</h2>
     <p class="cue">tap anywhere</p>
-  </div></section>
+  </div>
+</div>
 
-</main>
+<div id="track"></div>
+<div class="progress" aria-hidden="true"><i></i></div>
 
-<script src="bouquet.js" defer></script>
+<script src="app.js" defer></script>
 </body>
 </html>

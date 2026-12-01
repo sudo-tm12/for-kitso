@@ -1,0 +1,475 @@
+/* ------------------------------------------------------------------
+   For Kitso — six scenes drawn by the same trail of sparks.
+   The bouquet doesn't sit there: it draws in, then unwinds itself
+   and the trail redraws into the next thing.
+
+   Scroll is driven off a fixed pixel track measured once, so a phone
+   browser hiding its address bar can't resize the page mid-scroll.
+------------------------------------------------------------------ */
+const NS = 'http://www.w3.org/2000/svg';
+const TAU = Math.PI * 2;
+const clamp = (v, a, b) => (v < a ? a : v > b ? b : v);
+const lerp = (a, b, t) => a + (b - a) * t;
+const ease = t => (t <= 0 ? 0 : t >= 1 ? 1 : 1 - Math.pow(1 - t, 3));
+const inOut = t => (t < .5 ? 2 * t * t : 1 - Math.pow(-2 * t + 2, 2) / 2);
+
+let _s = 20250915;
+const rnd = () => { _s = (_s * 16807) % 2147483647; return (_s - 1) / 2147483646; };
+const rr = (a, b) => a + (b - a) * rnd();
+const P = (x, y) => `${x.toFixed(1)} ${y.toFixed(1)}`;
+
+const REDUCED = matchMedia('(prefers-reduced-motion: reduce)').matches;
+const LOW = (navigator.hardwareConcurrency || 8) <= 4;
+
+const VB = { w: 620, h: 720 };
+const CX = 310, CY = 330;
+
+/* =============================== art =============================== */
+function polyPath(pts, close) {
+  let d = `M ${P(pts[0][0], pts[0][1])}`;
+  for (let i = 1; i < pts.length; i++) d += ` L ${P(pts[i][0], pts[i][1])}`;
+  return close ? d + ' Z' : d;
+}
+
+/* ---- scene 1 + 6: the bouquet ---- */
+const KNOT = { x: 310, y: 660 };
+const BLOOMS = [
+  { x: 310, y: 180, r: 84, rot: 0.3, lobes: 8, big: true },
+  { x: 196, y: 238, r: 62, rot: 1.1, lobes: 7 },
+  { x: 424, y: 242, r: 64, rot: 2.3, lobes: 7 },
+  { x: 150, y: 364, r: 48, rot: 0.8, lobes: 6 },
+  { x: 470, y: 370, r: 50, rot: 1.9, lobes: 6 },
+  { x: 312, y: 344, r: 42, rot: 2.8, lobes: 6 }
+];
+const LEAVES = [
+  { t: .30, len: 94, ang: -2.55, f: 0 }, { t: .34, len: 86, ang: -0.62, f: 1 },
+  { t: .48, len: 106, ang: -2.75, f: 0 }, { t: .52, len: 98, ang: -0.42, f: 1 },
+  { t: .66, len: 84, ang: -2.35, f: 0 }, { t: .70, len: 90, ang: -0.80, f: 1 },
+  { t: .80, len: 72, ang: -2.90, f: 0 }, { t: .84, len: 68, ang: -0.28, f: 1 }
+];
+
+function bloomOutline(cx, cy, R, rot, lobes) {
+  const pts = [];
+  for (let i = 0; i < lobes; i++) {
+    const a = rot + (i / lobes) * TAU, r = R * rr(.93, 1.05);
+    pts.push([cx + Math.cos(a) * r, cy + Math.sin(a) * r * .92, a]);
+  }
+  let d = `M ${P(pts[0][0], pts[0][1])}`;
+  for (let i = 0; i < lobes; i++) {
+    const a = pts[i], b = pts[(i + 1) % lobes], mid = a[2] + (TAU / lobes) * .5, bu = R * rr(1.12, 1.26);
+    d += ` C ${P(cx + Math.cos(mid - .22) * bu, cy + Math.sin(mid - .22) * bu * .92)}` +
+         ` ${P(cx + Math.cos(mid + .22) * bu, cy + Math.sin(mid + .22) * bu * .92)} ${P(b[0], b[1])}`;
+  }
+  return d + ' Z';
+}
+function bloomHeart(cx, cy, R, rot) {
+  let d = '';
+  for (let k = 0; k < 4; k++) {
+    const r = R * (.70 - k * .145);
+    const ox = cx + Math.cos(rot + k * 1.9) * R * .035 * k, oy = cy + Math.sin(rot + k * 1.9) * R * .03 * k;
+    const a0 = rot + k * 1.55 + .4, a1 = a0 + 3.5, am = (a0 + a1) / 2;
+    d += ` M ${P(ox + Math.cos(a0) * r, oy + Math.sin(a0) * r * .9)} Q ${P(ox + Math.cos(am) * r * 1.22, oy + Math.sin(am) * r * 1.08)} ${P(ox + Math.cos(a1) * r, oy + Math.sin(a1) * r * .9)}`;
+  }
+  for (let k = 0; k < 3; k++) {
+    const a0 = rot + k * (TAU / 3) + .25, a1 = a0 + 1.5, am = (a0 + a1) / 2, r = R * .9;
+    d += ` M ${P(cx + Math.cos(a0) * r, cy + Math.sin(a0) * r * .92)} Q ${P(cx + Math.cos(am) * R * .52, cy + Math.sin(am) * R * .48)} ${P(cx + Math.cos(a1) * r, cy + Math.sin(a1) * r * .92)}`;
+  }
+  return d.trim();
+}
+function sepals(cx, cy, R, rot) {
+  let d = '';
+  for (let i = 0; i < 3; i++) {
+    const a = rot + Math.PI * .5 + (i - 1) * .55;
+    d += ` M ${P(cx + Math.cos(a) * R * .8, cy + Math.sin(a) * R * .78)} Q ${P(cx + Math.cos(a + .3) * R * 1.2, cy + Math.sin(a + .3) * R * 1.15)} ${P(cx + Math.cos(a) * R * 1.5, cy + Math.sin(a) * R * 1.45)}`;
+  }
+  return d.trim();
+}
+function leafPaths(x, y, len, ang, flip) {
+  const dx = Math.cos(ang), dy = Math.sin(ang), px = -dy, py = dx, w = len * .34 * (flip ? -1 : 1);
+  const tx = x + dx * len, ty = y + dy * len;
+  const outline = `M ${P(x, y)} C ${P(x + dx * len * .22 + px * w, y + dy * len * .22 + py * w)} ${P(x + dx * len * .72 + px * w * .85, y + dy * len * .72 + py * w * .85)} ${P(tx, ty)} C ${P(x + dx * len * .72 - px * w * .75, y + dy * len * .72 - py * w * .75)} ${P(x + dx * len * .22 - px * w * .9, y + dy * len * .22 - py * w * .9)} ${P(x, y)} Z`;
+  let inner = `M ${P(x, y)} Q ${P(x + dx * len * .55 + px * w * .12, y + dy * len * .55 + py * w * .12)} ${P(tx, ty)}`;
+  for (let i = 1; i <= 2; i++) {
+    const t = i / 3.2, bx = x + dx * len * t, by = y + dy * len * t, k = .62 - t * .3;
+    inner += ` M ${P(bx, by)} L ${P(bx + dx * len * .17 + px * w * k, by + dy * len * .17 + py * w * k)} M ${P(bx, by)} L ${P(bx + dx * len * .17 - px * w * k, by + dy * len * .17 - py * w * k)}`;
+  }
+  return { outline, inner };
+}
+
+function bouquetStrokes() {
+  _s = 20250915;
+  const out = [];
+  BLOOMS.forEach((b, i) => {
+    const sway = (b.x - KNOT.x) * .55;
+    out.push({ kind: 'green', w: b.big ? 3.4 : 2.8,
+      d: `M ${P(KNOT.x + (i - 2.5) * 3, KNOT.y + 30)} C ${P(KNOT.x + sway * .25, KNOT.y - 150)} ${P(b.x - sway * .22, b.y + 230)} ${P(b.x, b.y + b.r * 1.35)}` });
+  });
+  LEAVES.forEach(L => {
+    const sx = lerp(KNOT.x + 4, 312, 1 - L.t) + Math.sin(L.t * 9) * 16;
+    const sy = lerp(KNOT.y + 10, 300, L.t);
+    const lf = leafPaths(sx, sy, L.len, L.ang, L.f);
+    out.push({ kind: 'green', w: 2.6, d: lf.outline, fill: 'url(#leafFill)' });
+    out.push({ kind: 'green', w: 1.4, d: lf.inner, faint: true });
+  });
+  BLOOMS.forEach(b => {
+    out.push({ kind: 'green', w: 2.2, d: sepals(b.x, b.y, b.r, b.rot) });
+    out.push({ kind: 'red', w: b.big ? 3.2 : 2.6, d: bloomOutline(b.x, b.y, b.r, b.rot, b.lobes), fill: 'url(#petalFill)' });
+    out.push({ kind: 'red', w: 2.1, d: bloomHeart(b.x, b.y, b.r, b.rot) });
+  });
+  return out;
+}
+
+/* ---- scene 2: a heart ---- */
+function heartStrokes() {
+  const mk = s => {
+    const pts = [];
+    for (let i = 0; i <= 150; i++) {
+      const t = (i / 150) * TAU;
+      const x = 16 * Math.pow(Math.sin(t), 3);
+      const y = 13 * Math.cos(t) - 5 * Math.cos(2 * t) - 2 * Math.cos(3 * t) - Math.cos(4 * t);
+      pts.push([CX + x * s, CY - y * s]);
+    }
+    return polyPath(pts, true);
+  };
+  const out = [{ kind: 'red', w: 3.4, d: mk(11.5), fill: 'url(#petalFill)' },
+               { kind: 'red', w: 1.8, d: mk(9.4), faint: true }];
+  let ticks = '';
+  for (let i = 0; i < 10; i++) {
+    const a = (i / 10) * TAU + .3, r0 = 200 + rr(0, 26), r1 = r0 + rr(14, 30);
+    ticks += ` M ${P(CX + Math.cos(a) * r0, CY + Math.sin(a) * r0 * .9)} L ${P(CX + Math.cos(a) * r1, CY + Math.sin(a) * r1 * .9)}`;
+  }
+  out.push({ kind: 'red', w: 1.6, d: ticks.trim(), faint: true });
+  return out;
+}
+
+/* ---- scene 3: the infinity in her name for you ---- */
+function infinityStrokes() {
+  const mk = (a, yk) => {
+    const pts = [];
+    for (let i = 0; i <= 200; i++) {
+      const t = (i / 200) * TAU, dn = 1 + Math.sin(t) * Math.sin(t);
+      pts.push([CX + (a * Math.cos(t)) / dn, CY + (a * Math.sin(t) * Math.cos(t)) / dn * yk]);
+    }
+    return polyPath(pts, true);
+  };
+  return [
+    { kind: 'red', w: 3.2, d: mk(238, 1.5) },
+    { kind: 'red', w: 1.6, d: mk(214, 1.42), faint: true },
+    { kind: 'green', w: 2.0, d: mk(262, 1.58), faint: true }
+  ];
+}
+
+/* ---- scene 4: a star that keeps watch ---- */
+function starStrokes() {
+  const pts = [];
+  for (let i = 0; i < 10; i++) {
+    const a = -Math.PI / 2 + (i / 10) * TAU, r = i % 2 ? 76 : 188;
+    pts.push([CX + Math.cos(a) * r, CY + Math.sin(a) * r]);
+  }
+  let rays = '';
+  for (let i = 0; i < 12; i++) {
+    const a = (i / 12) * TAU + .26, r0 = 215, r1 = r0 + (i % 3 === 0 ? 62 : 30);
+    rays += ` M ${P(CX + Math.cos(a) * r0, CY + Math.sin(a) * r0)} L ${P(CX + Math.cos(a) * r1, CY + Math.sin(a) * r1)}`;
+  }
+  const inner = [];
+  for (let i = 0; i < 10; i++) {
+    const a = -Math.PI / 2 + (i / 10) * TAU, r = i % 2 ? 40 : 100;
+    inner.push([CX + Math.cos(a) * r, CY + Math.sin(a) * r]);
+  }
+  return [
+    { kind: 'gold', w: 3.0, d: polyPath(pts, true) },
+    { kind: 'gold', w: 1.5, d: polyPath(inner, true), faint: true },
+    { kind: 'gold', w: 1.6, d: rays.trim(), faint: true }
+  ];
+}
+
+/* ---- scene 5: her name, hand-drawn so it needs no webfont ---- */
+function nameStrokes() {
+  return [
+    /* K — stem, then arm and leg as separate strokes so it can't read as an R */
+    { kind: 'red', w: 3.0, d: 'M 128 400 C 120 350 128 290 150 262 C 164 243 180 252 172 276 C 162 306 140 340 128 362' },
+    { kind: 'red', w: 3.0, d: 'M 132 350 C 168 342 198 322 220 296 C 230 285 242 290 235 304' },
+    { kind: 'red', w: 3.0, d: 'M 148 348 C 168 362 184 378 204 394 C 212 401 224 400 230 391' },
+    /* i */
+    { kind: 'red', w: 3.0, d: 'M 258 330 C 262 358 266 382 272 394 C 276 403 286 403 294 391' },
+    { kind: 'red', w: 2.6, d: 'M 256 298 C 261 294 267 298 264 304 C 261 310 253 307 256 298 Z' },
+    /* t */
+    { kind: 'red', w: 3.0, d: 'M 318 268 C 322 324 327 370 333 390 C 337 402 349 404 359 391' },
+    { kind: 'red', w: 2.4, d: 'M 298 326 C 318 320 340 318 360 320' },
+    /* s */
+    { kind: 'red', w: 3.0, d: 'M 414 338 C 404 327 386 330 384 344 C 382 362 408 366 410 384 C 412 400 392 404 382 391' },
+    /* o — closed bowl, then a flick that leaves upward so it reads o, not a */
+    { kind: 'red', w: 3.0, d: 'M 470 346 C 452 334 434 352 438 374 C 442 395 466 400 475 382 C 483 366 478 350 464 342' },
+    { kind: 'red', w: 2.6, d: 'M 474 352 C 490 347 504 341 514 331' },
+    /* flourish */
+    { kind: 'red', w: 2.0, d: 'M 118 428 C 190 452 340 452 462 422 C 486 416 502 422 496 434', faint: true }
+  ];
+}
+
+/* ============================== build ============================== */
+const svg = document.getElementById('art');
+svg.setAttribute('viewBox', `0 0 ${VB.w} ${VB.h}`);
+svg.setAttribute('preserveAspectRatio', 'xMidYMid meet');
+
+const defs = document.createElementNS(NS, 'defs');
+defs.innerHTML = `
+  <radialGradient id="petalFill" cx="42%" cy="34%" r="72%">
+    <stop offset="0%" stop-color="#ff6f86" stop-opacity=".9"/>
+    <stop offset="45%" stop-color="#d4123b" stop-opacity=".86"/>
+    <stop offset="100%" stop-color="#6b0219" stop-opacity=".9"/>
+  </radialGradient>
+  <radialGradient id="leafFill" cx="40%" cy="30%" r="80%">
+    <stop offset="0%" stop-color="#4ade80" stop-opacity=".42"/>
+    <stop offset="100%" stop-color="#14532d" stop-opacity=".78"/>
+  </radialGradient>`;
+svg.appendChild(defs);
+
+const PALETTE = {
+  red:   { halo: '#ff0f3d', core: '#ff8098' },
+  green: { halo: '#10a344', core: '#8dffae' },
+  gold:  { halo: '#c98a2e', core: '#ffe2ae' }
+};
+
+function makeScene(specs) {
+  const g = document.createElementNS(NS, 'g');
+  g.setAttribute('opacity', '0');
+  svg.appendChild(g);
+  const gFill = document.createElementNS(NS, 'g');
+  const gHalo = document.createElementNS(NS, 'g');
+  const gMid  = document.createElementNS(NS, 'g');
+  const gCore = document.createElementNS(NS, 'g');
+  [gFill, gHalo, gMid, gCore].forEach(x => g.appendChild(x));
+
+  const strokes = [];
+  specs.forEach(spec => {
+    const pal = PALETTE[spec.kind];
+    let fillEl = null;
+    if (spec.fill) {
+      fillEl = document.createElementNS(NS, 'path');
+      fillEl.setAttribute('d', spec.d);
+      fillEl.setAttribute('fill', spec.fill);
+      fillEl.setAttribute('opacity', '0');
+      gFill.appendChild(fillEl);
+    }
+    const mk = (parent, w, colour, op) => {
+      const el = document.createElementNS(NS, 'path');
+      el.setAttribute('d', spec.d);
+      el.setAttribute('fill', 'none');
+      el.setAttribute('stroke', colour);
+      el.setAttribute('stroke-width', w);
+      el.setAttribute('stroke-linecap', 'round');
+      el.setAttribute('stroke-linejoin', 'round');
+      el.setAttribute('opacity', op);
+      parent.appendChild(el);
+      return el;
+    };
+    const halo = mk(gHalo, spec.w * 4.2, pal.halo, .22);
+    const mid  = LOW ? null : mk(gMid, spec.w * 2.2, pal.halo, .4);
+    const core = mk(gCore, spec.w, pal.core, spec.faint ? .5 : 1);
+    const len = core.getTotalLength();
+    const layers = mid ? [halo, mid, core] : [halo, core];
+    layers.forEach(el => { el.setAttribute('stroke-dasharray', len); el.setAttribute('stroke-dashoffset', len); });
+    strokes.push({ layers, core, len, fillEl, last: -1, fillFull: false });
+  });
+
+  const total = strokes.reduce((a, s) => a + Math.sqrt(s.len), 0);
+  let acc = 0;
+  strokes.forEach(s => { s.start = acc / total; acc += Math.sqrt(s.len); s.end = acc / total; s.span = (s.end - s.start) || 1e-4; });
+  return { g, strokes };
+}
+
+const SCENES = [
+  { art: makeScene(bouquetStrokes()) },
+  { art: makeScene(heartStrokes()) },
+  { art: makeScene(infinityStrokes()) },
+  { art: makeScene(starStrokes()) },
+  { art: makeScene(nameStrokes()) },
+  { art: makeScene(bouquetStrokes()) }
+];
+const N = SCENES.length;
+const beats = [...document.querySelectorAll('.beat')];
+
+/* ============================= sparks ============================== */
+const cv = document.getElementById('sparks');
+const ctx = cv.getContext('2d');
+let CW = 0, CH = 0;
+const MAX_PARTS = LOW ? 150 : 320;
+const parts = [], hearts = [];
+
+function sprite(h, s, l) {
+  const c = document.createElement('canvas');
+  c.width = c.height = 48;
+  const g = c.getContext('2d');
+  const grd = g.createRadialGradient(24, 24, 0, 24, 24, 24);
+  grd.addColorStop(0, `hsla(${h},${s}%,${l}%,1)`);
+  grd.addColorStop(.3, `hsla(${h},${s}%,${l}%,.5)`);
+  grd.addColorStop(1, `hsla(${h},${s}%,${l}%,0)`);
+  g.fillStyle = grd; g.fillRect(0, 0, 48, 48);
+  return c;
+}
+const SPR = [sprite(345, 100, 70), sprite(40, 100, 78), sprite(0, 0, 100)];
+const heartSpr = (() => {
+  const c = document.createElement('canvas');
+  c.width = c.height = 64;
+  const g = c.getContext('2d');
+  g.translate(32, 36); g.scale(2.2, 2.2);
+  g.beginPath(); g.moveTo(0, 5);
+  g.bezierCurveTo(-9, -4, -5, -13, 0, -8);
+  g.bezierCurveTo(5, -13, 9, -4, 0, 5);
+  g.closePath(); g.fillStyle = 'hsla(345,100%,66%,1)'; g.fill();
+  return c;
+})();
+
+function spark(x, y, spread, rise, size, life) {
+  if (parts.length >= MAX_PARTS) return;
+  parts.push({ x, y, vx: rr(-spread, spread), vy: rr(-rise, rise * .4),
+    life, max: life, size, spr: SPR[rnd() < .22 ? 1 : (rnd() < .14 ? 2 : 0)] });
+}
+function heart(x, y) {
+  if (hearts.length >= 24) return;
+  hearts.push({ x, y, vy: rr(-14, -30), life: rr(5, 9), max: 9, size: rr(10, 22) });
+}
+
+/* ========================== scroll + sizing ======================== */
+const track = document.getElementById('track');
+const bar = document.querySelector('.progress i');
+const SCENE_VH = 2.1;                 /* how much scrolling each scene gets */
+let vh = 0, trackH = 1, rect = null, rectDirty = true;
+
+function measure() {
+  vh = window.innerHeight;            /* taken once per real resize, not per scroll */
+  document.documentElement.style.setProperty('--vh', vh + 'px');
+  track.style.height = Math.round(vh * SCENE_VH * N) + 'px';
+  trackH = Math.max(1, track.offsetHeight - vh);
+  const dpr = Math.min(devicePixelRatio || 1, LOW ? 1.5 : 2);
+  CW = innerWidth; CH = vh;
+  cv.width = Math.round(CW * dpr); cv.height = Math.round(CH * dpr);
+  ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+  rectDirty = true;
+}
+
+/* only re-measure on a real size change — a phone hiding its address bar
+   changes innerHeight by a few percent and must NOT relayout the page */
+let lastW = 0, lastH = 0;
+function maybeMeasure() {
+  const w = innerWidth, h = innerHeight;
+  if (w !== lastW || Math.abs(h - lastH) > h * 0.2) { lastW = w; lastH = h; measure(); }
+}
+addEventListener('resize', maybeMeasure);
+addEventListener('orientationchange', () => setTimeout(measure, 250));
+
+let target = 0;
+function readScroll() { target = clamp(scrollY / trackH, 0, 1); rectDirty = true; }
+addEventListener('scroll', readScroll, { passive: true });
+
+/* ============================== loop =============================== */
+let shown = -1, last = performance.now(), smooth = 0, lastVar = -1;
+const root = document.documentElement;
+
+function artRect() {
+  if (rectDirty || !rect) { rect = svg.getBoundingClientRect(); rectDirty = false; }
+  return rect;
+}
+function toScreen(x, y) {
+  const r = artRect();
+  const sc = Math.min(r.width / VB.w, r.height / VB.h);
+  return [r.left + r.width / 2 + (x - VB.w / 2) * sc, r.top + r.height / 2 + (y - VB.h / 2) * sc];
+}
+
+function frame(now) {
+  requestAnimationFrame(frame);
+  const dt = Math.min((now - last) / 1000, .05); last = now;
+  smooth += (target - smooth) * Math.min(1, dt * 5);
+
+  const pos = smooth * N;
+  const idx = clamp(Math.floor(pos), 0, N - 1);
+  const localRaw = clamp(pos - idx, 0, 1);
+
+  /* draw 0-.42 · hold · unwind .82-1 (the last scene never unwinds) */
+  const isLast = idx === N - 1;
+  let t, unwinding = false;
+  if (localRaw < .42) t = ease(localRaw / .42);
+  else if (localRaw < .82 || isLast) t = 1;
+  else { t = 1 - ease((localRaw - .82) / .18); unwinding = true; }
+
+  if (shown !== idx) {
+    SCENES.forEach((s, i) => s.art.g.setAttribute('opacity', i === idx ? 1 : 0));
+    beats.forEach((b, i) => b.classList.toggle('on', i === idx && localRaw > .10 && localRaw < .92));
+    shown = idx;
+  } else {
+    const want = localRaw > .10 && localRaw < .92;
+    if (beats[idx].classList.contains('on') !== want) beats[idx].classList.toggle('on', want);
+  }
+
+  const scene = SCENES[idx].art;
+  let tipX = 0, tipY = 0, drawing = false;
+
+  {
+    for (let i = 0; i < scene.strokes.length; i++) {
+      const s = scene.strokes[i];
+      const local = clamp((t - s.start) / s.span, 0, 1);
+      const fillPending = s.fillEl && ((local >= 1) !== s.fillFull);
+      if (local === s.last && !fillPending) continue;
+      if (local !== s.last) {
+        s.last = local;
+        const off = (s.len * (1 - local)).toFixed(1);
+        for (let L = 0; L < s.layers.length; L++) s.layers[L].setAttribute('stroke-dashoffset', off);
+      }
+      if (s.fillEl) {
+        const o = local >= 1 ? clamp((t - s.end) * 5, 0, .76) : 0;
+        s.fillEl.setAttribute('opacity', o.toFixed(2));
+        s.fillFull = local >= 1;
+      }
+      if (local > 0 && local < 1) {
+        const pt = s.core.getPointAtLength(s.len * local);
+        tipX = pt.x; tipY = pt.y; drawing = true;
+      }
+    }
+  }
+
+  if (drawing && !REDUCED) {
+    const [px, py] = toScreen(tipX, tipY);
+    const n = unwinding ? 4 : 3;
+    for (let i = 0; i < n; i++) spark(px, py, 26, 34, rr(6, 16), rr(.6, 1.3));
+    if (rnd() < .09) spark(px, py, 60, 70, 22, 1.7);
+  }
+
+  if (t > .9 && !REDUCED && rnd() < .03) heart(rr(0, CW), CH + 20);
+
+  if (lastVar < 0 || Math.abs(t - lastVar) > .03) { root.style.setProperty('--draw', t.toFixed(2)); lastVar = t; }
+  bar.style.transform = `scaleX(${smooth.toFixed(3)})`;
+
+  if (parts.length || hearts.length) {
+    ctx.clearRect(0, 0, CW, CH);
+    ctx.globalCompositeOperation = 'lighter';
+    for (let i = parts.length - 1; i >= 0; i--) {
+      const q = parts[i];
+      q.life -= dt;
+      if (q.life <= 0) { parts.splice(i, 1); continue; }
+      q.x += q.vx * dt; q.y += q.vy * dt; q.vy += 26 * dt;
+      const a = q.life / q.max, s = q.size * (.4 + a * .6);
+      ctx.globalAlpha = a;
+      ctx.drawImage(q.spr, q.x - s / 2, q.y - s / 2, s, s);
+    }
+    ctx.globalCompositeOperation = 'source-over';
+    for (let i = hearts.length - 1; i >= 0; i--) {
+      const h = hearts[i];
+      h.life -= dt;
+      if (h.life <= 0) { hearts.splice(i, 1); continue; }
+      h.y += h.vy * dt; h.x += Math.sin(h.y * .02) * 12 * dt;
+      ctx.globalAlpha = (h.life / h.max) * .6;
+      ctx.drawImage(heartSpr, h.x - h.size / 2, h.y - h.size / 2, h.size, h.size);
+    }
+    ctx.globalAlpha = 1;
+  }
+}
+
+addEventListener('pointerdown', e => {
+  for (let i = 0; i < 40; i++) spark(e.clientX, e.clientY, 150, 160, rr(8, 22), rr(.7, 1.6));
+  for (let i = 0; i < 4; i++) heart(e.clientX + rr(-30, 30), e.clientY);
+}, { passive: true });
+
+lastW = innerWidth; lastH = innerHeight;
+measure();
+readScroll();
+requestAnimationFrame(frame);
