@@ -396,8 +396,14 @@ const bar = document.querySelector('.progress i');
 const SCENE_VH = 1.0;                 /* one screen per scene: the scene plays itself, scroll only moves on */
 let vh = 0, scenePx = 1, totalPx = 1, rect = null, rectDirty = true;
 
+function viewportHeight() {
+  /* a backgrounded or in-app browser tab can report 0 here; never trust it alone */
+  return (window.visualViewport && visualViewport.height) || window.innerHeight ||
+         document.documentElement.clientHeight || (screen && screen.height) || 800;
+}
+
 function measure() {
-  vh = window.innerHeight;            /* taken once per real resize, not per scroll */
+  vh = Math.max(360, Math.round(viewportHeight()));
   scenePx = Math.round(vh * SCENE_VH);
   document.documentElement.style.setProperty('--vh', vh + 'px');
   document.documentElement.style.setProperty('--scene', scenePx + 'px');
@@ -417,11 +423,15 @@ function measure() {
    changes innerHeight by a few percent and must NOT relayout the page */
 let lastW = 0, lastH = 0;
 function maybeMeasure() {
-  const w = innerWidth, h = innerHeight;
+  const w = innerWidth || document.documentElement.clientWidth;
+  const h = viewportHeight();
   if (w !== lastW || Math.abs(h - lastH) > h * 0.2) { lastW = w; lastH = h; measure(); }
 }
 addEventListener('resize', maybeMeasure);
 addEventListener('orientationchange', () => setTimeout(measure, 250));
+addEventListener('pageshow', maybeMeasure);
+document.addEventListener('visibilitychange', () => { if (!document.hidden) maybeMeasure(); });
+if (window.visualViewport) visualViewport.addEventListener('resize', maybeMeasure);
 
 let target = 0;
 function readScroll() { target = clamp(scrollY / totalPx, 0, 1); rectDirty = true; }
@@ -429,7 +439,7 @@ addEventListener('scroll', readScroll, { passive: true });
 
 /* ============================== loop =============================== */
 let shown = -1, last = performance.now(), smooth = 0, lastVar = -1, play = 0, textIn = 0;
-let light = 0, holding = false, holdX = 0, holdY = 0, everLit = false;
+let light = 0, holding = false, holdX = 0, holdY = 0, everLit = false, lastHeal = 0;
 const LIGHT_SCENE = 5;
 const DRAW_SECONDS = 2.6;   /* how long a scene takes to draw itself in */
 const root = document.documentElement;
@@ -448,6 +458,11 @@ function toScreen(x, y, g) {
 function frame(now) {
   requestAnimationFrame(frame);
   const dt = Math.min((now - last) / 1000, .05); last = now;
+
+  /* if the page has somehow ended up with nothing to scroll, rebuild it */
+  if (now - lastHeal > 900 && document.documentElement.scrollHeight <= vh + 4) {
+    lastHeal = now; lastH = viewportHeight(); measure();
+  }
   smooth += (target - smooth) * Math.min(1, dt * 18);
 
   const sy = scrollY;
