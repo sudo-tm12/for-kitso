@@ -362,12 +362,15 @@ function maybeMeasure() {
 addEventListener('resize', maybeMeasure);
 addEventListener('orientationchange', () => setTimeout(measure, 250));
 
-let target = 0;
-function readScroll() { target = clamp(scrollY / totalPx, 0, 1); rectDirty = true; }
+let target = 0, touched = false;
+function readScroll() {
+  if (scrollY > 2) touched = true;    /* once she scrolls, her finger is in charge */
+  target = clamp(scrollY / totalPx, 0, 1); rectDirty = true;
+}
 addEventListener('scroll', readScroll, { passive: true });
 
 /* ============================== loop =============================== */
-let shown = -1, last = performance.now(), smooth = 0, lastVar = -1;
+let shown = -1, last = performance.now(), smooth = 0, lastVar = -1, intro = 0;
 const root = document.documentElement;
 
 function artRect() {
@@ -395,6 +398,11 @@ function frame(now) {
   if (localRaw < .42) t = ease(localRaw / .42);
   else if (localRaw < .82 || isLast) t = 1;
   else { t = 1 - ease((localRaw - .82) / .18); unwinding = true; }
+
+  /* the bouquet draws itself in when the page opens — she shouldn't land on an
+     empty screen and have to scroll to find out anything is there */
+  if (intro < 1 && !REDUCED) intro = Math.min(1, intro + dt / 3.6);
+  if (idx === 0 && !touched) t = Math.max(t, REDUCED ? 1 : ease(intro));
 
   if (shown !== idx) {
     SCENES.forEach((s, i) => s.art.g.setAttribute('opacity', i === idx ? 1 : 0));
