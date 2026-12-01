@@ -20,7 +20,8 @@ body{font-family:var(--serif);-webkit-font-smoothing:antialiased;overflow-x:hidd
     radial-gradient(95% 72% at 50% 46%, rgba(52,2,16,.55) 0%, transparent 74%),
     var(--bg)}
 
-.stage{position:fixed;inset:0;z-index:1;display:flex;align-items:center;justify-content:center;pointer-events:none}
+.stage{position:fixed;top:0;left:0;right:0;height:46svh;z-index:1;
+  display:flex;align-items:center;justify-content:center;pointer-events:none}
 #art{width:100%;height:100%;overflow:visible;transform:translateZ(0)}
 
 #sparks{position:fixed;inset:0;width:100%;height:100%;z-index:2;pointer-events:none;transform:translateZ(0)}
@@ -33,16 +34,16 @@ body{font-family:var(--serif);-webkit-font-smoothing:antialiased;overflow-x:hidd
 
 /* copy overlay — fixed, cross-faded by scroll position, never sticky */
 .copy{position:fixed;inset:0;z-index:4;pointer-events:none}
-.beat{position:absolute;left:50%;bottom:7vh;transform:translateX(-50%);
-  width:min(30rem,86vw);text-align:center;opacity:0;visibility:hidden}
+.beat{position:absolute;left:50%;bottom:4svh;transform:translateX(-50%);
+  width:min(30rem,88vw);text-align:center;opacity:0;visibility:hidden}
 .beat > *{opacity:0;transform:translate3d(0,20px,0);
-  transition:opacity .9s cubic-bezier(.16,1,.3,1),transform .9s cubic-bezier(.16,1,.3,1)}
+  transition:opacity .5s cubic-bezier(.16,1,.3,1),transform .5s cubic-bezier(.16,1,.3,1)}
 .beat.on{visibility:visible;opacity:1}
 .beat.on > *{opacity:1;transform:none}
-.beat.on > *:nth-child(2){transition-delay:.12s}
-.beat.on > *:nth-child(3){transition-delay:.24s}
-.beat.on > *:nth-child(4){transition-delay:.36s}
-.beat.on > *:nth-child(5){transition-delay:.48s}
+.beat.on > *:nth-child(2){transition-delay:.07s}
+.beat.on > *:nth-child(3){transition-delay:.14s}
+.beat.on > *:nth-child(4){transition-delay:.21s}
+.beat.on > *:nth-child(5){transition-delay:.28s}
 
 h1{font-size:clamp(2.5rem,10vw,4.2rem);font-weight:300;line-height:1.03;margin:0 0 1.4rem;
   letter-spacing:-.015em;text-shadow:0 14px 60px rgba(0,0,0,.95)}
@@ -68,8 +69,19 @@ p:last-child{margin-bottom:0}
 .progress i{display:block;height:100%;width:0;transform-origin:left;
   background:linear-gradient(90deg,#ff2d55,#e8c08a)}
 
+@media (max-height:720px) and (orientation:portrait){
+  .stage{height:43svh}
+  h2{font-size:1.55rem;margin-bottom:0}
+  p{font-size:.97rem;line-height:1.62;margin-bottom:.7rem}
+  .accent{font-size:1.06rem;margin:.9rem 0}
+  .rule{margin:1rem auto .9rem}
+  .cue{margin-top:1.4rem}
+  h1{font-size:2.3rem}
+}
+
 /* laptop: drawing left, words right — not a stretched phone */
 @media (min-width:900px) and (orientation:landscape){
+  .stage{top:0;height:100svh}
   .beat{left:auto;right:6vw;bottom:auto;top:50%;transform:translateY(-50%);
     width:min(27rem,38vw);text-align:left}
   .rule{margin-left:0;margin-right:auto}

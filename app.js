@@ -392,13 +392,15 @@ function frame(now) {
   else if (localRaw < .82 || isLast) t = 1;
   else { t = 1 - ease((localRaw - .82) / .18); unwinding = true; }
 
+  /* the first beat is readable the instant the page opens — no entry gate */
+  const inFrom = idx === 0 ? -1 : .03;
+  const want = localRaw > inFrom && localRaw < .94;
   if (shown !== idx) {
     SCENES.forEach((s, i) => s.art.g.setAttribute('opacity', i === idx ? 1 : 0));
-    beats.forEach((b, i) => b.classList.toggle('on', i === idx && localRaw > .10 && localRaw < .92));
+    beats.forEach((b, i) => b.classList.toggle('on', i === idx && want));
     shown = idx;
-  } else {
-    const want = localRaw > .10 && localRaw < .92;
-    if (beats[idx].classList.contains('on') !== want) beats[idx].classList.toggle('on', want);
+  } else if (beats[idx].classList.contains('on') !== want) {
+    beats[idx].classList.toggle('on', want);
   }
 
   const scene = SCENES[idx].art;
