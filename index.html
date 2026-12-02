@@ -5,92 +5,150 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>For Kitso</title>
 <meta name="description" content="Flowers that never die.">
+<meta name="robots" content="noindex, nofollow, noarchive">
 <meta name="theme-color" content="#0a0206">
-<link rel="preconnect" href="https://fonts.googleapis.com">
-<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,300;0,400;1,300;1,400&family=Great+Vibes&family=Jost:wght@200;300&display=swap" rel="stylesheet">
+<meta name="color-scheme" content="dark">
+<meta property="og:type" content="website">
+<meta property="og:title" content="For Kitso">
+<meta property="og:description" content="Flowers that never die.">
+<meta property="og:url" content="https://sudo-tm12.github.io/for-kitso/">
+<meta property="og:image" content="https://sudo-tm12.github.io/for-kitso/og.jpg">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="preload" href="fonts/cormorant-garamond.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="fonts/cormorant-garamond-italic.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns=%27http://www.w3.org/2000/svg%27 viewBox=%270 0 32 32%27%3E%3Ctext y=%2726%27 font-size=%2726%27%3E%F0%9F%8C%B9%3C/text%3E%3C/svg%3E">
-<link rel="stylesheet" href="styles.css?v=202612011326">
+<link rel="stylesheet" href="styles.css?v=202612020957">
+<script>document.documentElement.className = 'js';</script>
 </head>
 <body>
 
-<div class="aura" aria-hidden="true"></div>
+<div class="app" id="app">
 
-<div class="stage" aria-hidden="true">
-  <svg id="art" xmlns="http://www.w3.org/2000/svg"></svg>
+  <div class="bg" aria-hidden="true">
+    <div class="glows" id="glows">
+      <div class="glow glow-rose"></div>
+      <div class="glow glow-gold"></div>
+      <div class="glow glow-light" id="glowLight"></div>
+    </div>
+    <div class="motes" id="motes"></div>
+    <div class="grain" id="grain"></div>
+  </div>
+
+  <main class="scenes" id="scenes">
+
+    <section class="scene" data-art="bouquet" data-tone="rose">
+      <div class="drag"><div class="scene-in">
+        <div class="art" aria-hidden="true"><canvas></canvas></div>
+        <div class="words">
+          <p class="eyebrow">for my Rib</p>
+          <h1>Flowers that <em>never</em> die.</h1>
+        </div>
+      </div></div>
+    </section>
+
+    <section class="scene" data-art="heart" data-tone="rose">
+      <div class="drag"><div class="scene-in">
+        <div class="art" aria-hidden="true"><canvas></canvas></div>
+        <div class="words">
+          <h2>You chose me <em>out loud</em></h2>
+          <span class="rule"></span>
+          <p>Not quietly. Not when it was easy. In the moments where choosing me cost you something.</p>
+          <p class="accent">I have never once had to wonder where I stand with you.</p>
+        </div>
+      </div></div>
+    </section>
+
+    <section class="scene" data-art="infinity" data-tone="rose">
+      <div class="drag"><div class="scene-in">
+        <div class="art" aria-hidden="true"><canvas></canvas></div>
+        <div class="words">
+          <h2>I have watched you <em>become</em></h2>
+          <span class="rule"></span>
+          <p>Not in the moments everyone sees. In the hundred quiet ones nobody claps for.</p>
+          <p class="accent">You are braver than the version of yourself you describe to me.</p>
+          <p>And still soft with people, after everything. That is the strongest thing about you.</p>
+        </div>
+      </div></div>
+    </section>
+
+    <section class="scene" data-art="star" data-tone="gold">
+      <div class="drag"><div class="scene-in">
+        <div class="art" aria-hidden="true"><canvas></canvas></div>
+        <div class="words">
+          <h2>And the man who <em>raised you</em></h2>
+          <span class="rule"></span>
+          <p>He is in all of it. In how you keep your word. In how you carry yourself when nobody is watching.</p>
+          <p class="accent tate">His hand is still on your life, and he will always have my respect.</p>
+        </div>
+      </div></div>
+    </section>
+
+    <section class="scene" data-art="name" data-tone="rose">
+      <div class="drag"><div class="scene-in">
+        <div class="art" aria-hidden="true"><canvas></canvas></div>
+        <div class="words">
+          <h2>What you are <em>to me</em></h2>
+          <span class="rule"></span>
+          <p>The person I want to tell things to first. The one whose day I check before my own.</p>
+          <p>You don't have to be impressive, or useful, or okay. You can be tired. You can be in pieces.</p>
+          <p class="accent">I am not going anywhere.</p>
+        </div>
+      </div></div>
+    </section>
+
+    <section class="scene" data-art="mono" data-tone="duo">
+      <div class="drag"><div class="scene-in">
+        <div class="art" aria-hidden="true"><canvas></canvas></div>
+        <div class="words">
+          <h2>T <em>&amp;</em> K</h2>
+          <span class="rule"></span>
+          <p class="accent">Two names that were always going to end up leaning on the same line.</p>
+        </div>
+      </div></div>
+    </section>
+
+    <!-- her book. He writes in the parts she left out, one line per tap, and it fills with light -->
+    <section class="scene scene-book" data-art="book" data-tone="book">
+      <div class="drag"><div class="scene-in">
+        <div class="art" aria-hidden="true"><canvas></canvas></div>
+        <div class="words">
+          <p class="eyebrow">the parts you left out</p>
+          <ol class="reply" id="reply">
+            <li>You wrote a full account of the weather and left out the mountain.</li>
+            <li>Who had twenty-one certifications before she turned twenty-one, and mentioned it to me like it was small.</li>
+            <li>Who fought her way through university and earned a sponsorship, because she decided nobody was coming to save her.</li>
+            <li>Who claps loudest for the people who go quiet when she wins.</li>
+            <li>Who sends me scripture at seven in the morning, like she is covering me before the day can get to me.</li>
+            <li>Who says God is good on the days it costs her something to say it.</li>
+            <li>Who is learning to love her own smile &mdash; a smile I have loved for far longer than she has.</li>
+            <li>And who is still, after every single thing on your list, the softest person I have ever met.</li>
+            <li class="quote">You keep calling it healing. From out here it looks like strength that hasn&rsquo;t taken credit yet.</li>
+            <li class="sign">Yours, Your Husband</li>
+          </ol>
+          <div class="ticks" id="ticks" aria-hidden="true"></div>
+          <div class="slot">
+            <div class="hint" id="hint">tap to read on</div>
+            <button class="again" id="again" type="button">read again</button>
+          </div>
+        </div>
+      </div></div>
+    </section>
+
+  </main>
+
+  <canvas id="sparks" aria-hidden="true"></canvas>
+
+  <nav class="rail" id="rail" aria-label="Scenes"></nav>
+
+  <button class="cue" id="cue" type="button" aria-label="Next">
+    <svg viewBox="0 0 18 10" aria-hidden="true"><path d="M1.5 8.5 9 1.5l7.5 7" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg>
+    <span class="cue-label" id="cueLabel">swipe up</span>
+  </button>
+
 </div>
-<canvas id="sparks" aria-hidden="true"></canvas>
-<div class="grain" aria-hidden="true"></div>
 
-<!-- the words are ordinary scrolling content; the art behind them is pinned -->
-<main class="copy">
-  <section class="beat" data-beat="0">
-    <div>
-    <p class="eyebrow">for my Rib</p>
-    <h1>Flowers that<br><em>never</em> die.</h1>
-    <p class="cue">scroll</p>
-    </div>
-  </section>
-
-  <section class="beat" data-beat="1">
-    <div>
-    <h2>You chose me <em>out loud</em></h2>
-    <span class="rule"></span>
-    <p>Not quietly. Not when it was easy. In the moments where choosing me cost you something.</p>
-    <p class="accent">I have never once had to wonder where I stand with you.</p>
-    </div>
-  </section>
-
-  <section class="beat" data-beat="2">
-    <div>
-    <h2>I have watched you <em>become</em></h2>
-    <span class="rule"></span>
-    <p>Not in the moments everyone sees. In the hundred quiet ones nobody claps for.</p>
-    <p class="accent">You are braver than the version of yourself you describe to me.</p>
-    <p>And still soft with people, after everything. That is the strongest thing about you.</p>
-    </div>
-  </section>
-
-  <section class="beat" data-beat="3">
-    <div>
-    <h2>And the man who <em>raised you</em></h2>
-    <span class="rule"></span>
-    <p>He is in all of it. In how you keep your word. In how you carry yourself when nobody is watching.</p>
-    <p class="accent tate">His hand is still on your life, and he will always have my respect.</p>
-    </div>
-  </section>
-
-  <section class="beat" data-beat="4">
-    <div>
-    <h2>What you are <em>to me</em></h2>
-    <span class="rule"></span>
-    <p>The person I want to tell things to first. The one whose day I check before my own.</p>
-    <p>You don't have to be impressive, or useful, or okay. You can be tired. You can be in pieces.</p>
-    <p class="accent">I am not going anywhere.</p>
-    </div>
-  </section>
-
-  <section class="beat" data-beat="5">
-    <div>
-      <h2>T <em>&amp;</em> K</h2>
-      <span class="rule"></span>
-      <p class="accent">Two names that were always going to end up leaning on the same line.</p>
-    </div>
-  </section>
-
-  <section class="beat lightbeat" data-beat="6">
-    <div>
-      <p class="eyebrow">the parts you left out</p>
-      <p class="mirror" id="mirror">You wrote a full account of the weather and left out the mountain.</p>
-      <p class="hint" id="hint">tap to read on</p>
-      <div class="dots" id="dots" aria-hidden="true"></div>
-    </div>
-  </section>
-</main>
-
-<div id="track"></div>
-<div class="progress" aria-hidden="true"><i></i></div>
-
-<script src="app.js?v=202612011326" defer></script>
+<script src="app.js?v=202612020957" defer></script>
 </body>
 </html>

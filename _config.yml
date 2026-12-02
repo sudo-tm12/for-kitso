@@ -1,0 +1,5 @@
+# Only the page itself is published. Tests, tools and screenshots stay out of the site.
+exclude:
+  - _dev
+  - _preview
+  - README.md
